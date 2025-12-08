@@ -179,13 +179,16 @@ def temporal_high_pass_filter(mov: np.ndarray, width: int) -> np.ndarray:
     mov: nImg x Ly x Lx
         The frames to filter
     width: int
-        The filter width
+        The filter width. If <= 0, no filtering is applied and a copy of mov is returned.
 
     Returns
     -------
     filtered_mov: nImg x Ly x Lx
         The filtered frames
     """
+    # Skip filtering if width <= 0
+    if width <= 0:
+        return mov.copy()
 
     return hp_gaussian_filter(mov, width) if width < 10 else hp_rolling_mean_filter(
         mov, width)  # gaussian is slower
