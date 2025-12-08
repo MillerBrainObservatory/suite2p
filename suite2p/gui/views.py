@@ -244,7 +244,7 @@ class RangeSlider(QSlider):
             else:
                 opt.subControls = QStyle.SC_SliderHandle
 
-            if self.tickPosition() != self.NoTicks:
+            if self.tickPosition() != QSlider.TickPosition.NoTicks:
                 opt.subControls |= QStyle.SC_SliderTickmarks
 
             if self.pressed_control:

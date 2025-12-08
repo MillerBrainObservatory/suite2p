@@ -10,6 +10,7 @@ from qtpy import QtGui
 from qtpy.QtWidgets import QFileDialog, QMessageBox
 
 from . import utils, masks, views, graphics, traces, classgui
+from .utils import load_npy_crossplatform
 from .. import io
 
 
@@ -238,51 +239,52 @@ def load_folder(parent):
 
 def load_files(name):
     """ give stat.npy path and load all needed files for suite2p """
+    print(f"Loading {name} (suite2p.gui.io.load_files)")
     try:
-        stat = np.load(name, allow_pickle=True)
+        stat = load_npy_crossplatform(name)
         ypix = stat[0]["ypix"]
-    except (ValueError, KeyError, OSError, RuntimeError, TypeError, NameError):
-        print("ERROR: this is not a stat.npy file :( "
-              "(needs stat[n]['ypix']!)")
+    except (ValueError, KeyError, OSError, RuntimeError, TypeError, NameError, NotImplementedError) as e:
+        print(f"ERROR: this is not a stat.npy file :( "
+              f"(needs stat[n]['ypix']!) - {e}")
         stat = None
     goodfolder = False
     if stat is not None:
         basename, fname = os.path.split(name)
         goodfolder = True
         try:
-            Fcell = np.load(basename + "/F.npy")
-            Fneu = np.load(basename + "/Fneu.npy")
-        except (ValueError, OSError, RuntimeError, TypeError, NameError):
+            Fcell = load_npy_crossplatform(os.path.join(basename, "F.npy"))
+            Fneu = load_npy_crossplatform(os.path.join(basename, "Fneu.npy"))
+        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
             print("ERROR: there are no fluorescence traces in this folder "
                   "(F.npy/Fneu.npy)")
             goodfolder = False
         try:
-            Spks = np.load(basename + "/spks.npy")
-        except (ValueError, OSError, RuntimeError, TypeError, NameError):
+            Spks = load_npy_crossplatform(os.path.join(basename, "spks.npy"))
+        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
             print("there are no spike deconvolved traces in this folder "
                   "(spks.npy)")
             goodfolder = False
         try:
-            ops = np.load(basename + "/ops.npy", allow_pickle=True).item()
-        except (ValueError, OSError, RuntimeError, TypeError, NameError):
+            ops = load_npy_crossplatform(os.path.join(basename, "ops.npy")).item()
+        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
             print("ERROR: there is no ops file in this folder (ops.npy)")
             goodfolder = False
         try:
-            iscell = np.load(basename + "/iscell.npy")
+            iscell = load_npy_crossplatform(os.path.join(basename, "iscell.npy"))
             probcell = iscell[:, 1]
             iscell = iscell[:, 0].astype("bool")
-        except (ValueError, OSError, RuntimeError, TypeError, NameError):
+        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
             print("no manual labels found (iscell.npy)")
             if goodfolder:
                 NN = Fcell.shape[0]
                 iscell = np.ones((NN,), "bool")
                 probcell = np.ones((NN,), np.float32)
         try:
-            redcell = np.load(basename + "/redcell.npy")
+            redcell = load_npy_crossplatform(os.path.join(basename, "redcell.npy"))
             probredcell = redcell[:, 1].copy()
             redcell = redcell[:, 0].astype("bool")
             hasred = True
-        except (ValueError, OSError, RuntimeError, TypeError, NameError):
+        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
             print("no channel 2 labels found (redcell.npy)")
             hasred = False
             if goodfolder:

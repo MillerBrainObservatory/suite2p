@@ -16,6 +16,7 @@ from tifffile import imread
 import json
 
 from . import masks, views, graphics, traces, classgui, utils
+from .utils import load_npy_crossplatform
 from .. import registration
 from ..io.save import compute_dydx
 
@@ -179,7 +180,7 @@ class BinaryPlayer(QMainWindow):
         self.win.scene().sigMouseClicked.connect(self.plot_clicked)
         # if not a combined recording, automatically open binary
         if hasattr(parent, "ops"):
-            if parent.ops["save_path"][-8:] != "combined":
+            if str(parent.ops["save_path"])[-8:] != "combined":
                 filename = os.path.abspath(os.path.join(parent.basename, "ops.npy"))
                 print(filename)
                 self.Fcell = parent.Fcell
@@ -377,7 +378,7 @@ class BinaryPlayer(QMainWindow):
                 if f.is_dir() and f.name[:5] == "plane"
             ])
             ops1 = [
-                np.load(os.path.join(f, "ops.npy"), allow_pickle=True).item()
+                load_npy_crossplatform(os.path.join(f, "ops.npy")).item()
                 for f in plane_folders
             ]
             self.LY = 0
@@ -432,7 +433,7 @@ class BinaryPlayer(QMainWindow):
         try:
             ext = os.path.splitext(filename)[1]
             if ext == ".npy":
-                ops = np.load(filename, allow_pickle=True).item()
+                ops = load_npy_crossplatform(filename).item()
                 dirname = os.path.dirname(filename)
             elif ext == ".json":
                 with open(filename, "r") as f:
@@ -963,7 +964,7 @@ class PCViewer(QMainWindow):
         #self.win.scene().sigMouseClicked.connect(self.plot_clicked)
         # if not a combined recording, automatically open binary
         if hasattr(parent, "ops"):
-            if parent.ops["save_path"][-8:] != "combined":
+            if str(parent.ops["save_path"])[-8:] != "combined":
                 filename = os.path.abspath(os.path.join(parent.basename, "ops.npy"))
                 print(filename)
                 self.openFile(filename)
@@ -1025,7 +1026,7 @@ class PCViewer(QMainWindow):
 
     def openFile(self, filename):
         try:
-            ops = np.load(filename, allow_pickle=True).item()
+            ops = _load_npy_crossplatform(filename).item()
             self.PC = ops["regPC"]
             self.PC = np.clip(self.PC, np.percentile(self.PC, 1),
                               np.percentile(self.PC, 99))

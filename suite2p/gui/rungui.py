@@ -12,6 +12,7 @@ from qtpy.QtWidgets import QDialog, QLineEdit, QLabel, QPushButton, QWidget, QGr
 from cellpose.models import get_user_models, model_path, MODEL_NAMES
 
 from . import io
+from .utils import load_npy_crossplatform
 from .. import default_ops
 
 ### ---- this file contains helper functions for GUI and the RUN window ---- ###
@@ -82,7 +83,7 @@ class RunWindow(QDialog):
         self.create_buttons()
 
     def reset_ops(self):
-        self.ops = np.load(self.opsfile, allow_pickle=True).item()
+        self.ops = load_npy_crossplatform(self.opsfile).item()
         ops0 = default_ops()
         self.ops = {**ops0, **self.ops}
         if hasattr(self, "editlist"):
@@ -445,7 +446,7 @@ class RunWindow(QDialog):
         db_file = os.path.join(self.ops_path, "db.npy")
         shutil.copy(os.path.join(self.ops_path, "ops%d.npy" % self.f), ops_file)
         shutil.copy(os.path.join(self.ops_path, "db%d.npy" % self.f), db_file)
-        self.db = np.load(db_file, allow_pickle=True).item()
+        self.db = load_npy_crossplatform(db_file).item()
         print(self.db)
         print("Running suite2p with command:")
         cmd = f"-u -W ignore -m suite2p --ops {ops_file} --db {db_file}"
@@ -543,7 +544,7 @@ class RunWindow(QDialog):
             ext = os.path.splitext(name)[1]
             try:
                 if ext == ".npy":
-                    ops = np.load(name, allow_pickle=True).item()
+                    ops = load_npy_crossplatform(name).item()
                 elif ext == ".json":
                     with open(name, "r") as f:
                         ops = json.load(f)
@@ -736,7 +737,7 @@ class OpsButton(QPushButton):
         try:
             opsdef = os.path.join(os.path.abspath(os.path.dirname(__file__)),
                                   "../ops/ops_%s.npy" % parent.opsname[bid])
-            ops = np.load(opsdef, allow_pickle=True).item()
+            ops = load_npy_crossplatform(opsdef).item()
             for key in ops:
                 if key in parent.keylist:
                     parent.editlist[parent.keylist.index(key)].set_text(ops)

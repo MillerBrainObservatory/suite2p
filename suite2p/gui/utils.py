@@ -1,8 +1,36 @@
 """
 Copyright © 2023 Howard Hughes Medical Institute, Authored by Carsen Stringer and Marius Pachitariu.
 """
+import pathlib
+import sys
+
 import numpy as np
 from scipy.ndimage.morphology import binary_dilation, binary_fill_holes
+
+
+def load_npy_crossplatform(path, allow_pickle=True):
+    """
+    Load a numpy file with cross-platform path compatibility.
+
+    Handles the case where .npy files contain pickled PosixPath objects
+    (created on Linux/Mac) but are being loaded on Windows, or vice versa.
+    """
+    _original_posix = getattr(pathlib, 'PosixPath', None)
+    _original_windows = getattr(pathlib, 'WindowsPath', None)
+    try:
+        if sys.platform == 'win32':
+            # On Windows, make PosixPath resolve to WindowsPath
+            pathlib.PosixPath = pathlib.WindowsPath
+        else:
+            # On Unix, make WindowsPath resolve to PosixPath
+            pathlib.WindowsPath = pathlib.PosixPath
+        return np.load(path, allow_pickle=allow_pickle)
+    finally:
+        # Restore original classes
+        if _original_posix is not None:
+            pathlib.PosixPath = _original_posix
+        if _original_windows is not None:
+            pathlib.WindowsPath = _original_windows
 
 
 def boundary(ypix, xpix):

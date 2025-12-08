@@ -9,6 +9,7 @@ from qtpy import QtGui
 from qtpy.QtWidgets import QDialog, QLabel, QPushButton, QMessageBox, QFileDialog, QListWidget, QGridLayout, QWidget, QAbstractItemView
 
 from . import masks
+from .utils import load_npy_crossplatform
 from .. import classification
 
 
@@ -137,7 +138,7 @@ def load_data(parent, keys, trainfiles):
                 basename, bname = os.path.split(fname)
                 lstat = 0
                 try:
-                    stat = np.load(basename + '/stat.npy', allow_pickle=True)
+                    stat = load_npy_crossplatform(os.path.join(basename, 'stat.npy'))
                     ypix = stat[0]['ypix']
                     lstat = len(stat)
                 except (IndexError, KeyError, OSError, RuntimeError, TypeError,

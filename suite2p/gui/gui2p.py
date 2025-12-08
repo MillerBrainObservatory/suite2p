@@ -9,6 +9,7 @@ from qtpy import QtGui, QtCore
 from qtpy.QtWidgets import QMainWindow, QApplication, QWidget, QGridLayout, QCheckBox, QLineEdit, QLabel
 
 from . import menus, io, merge, views, buttons, classgui, traces, graphics, masks
+from .utils import load_npy_crossplatform
 from .. import run_s2p, default_ops
 
 
@@ -103,7 +104,7 @@ class MainWindow(QMainWindow):
         self.imerge = [0]
         self.ichosen = 0
         self.rastermap = False
-        model = np.load(self.classorig, allow_pickle=True).item()
+        model = load_npy_crossplatform(self.classorig).item()
         self.default_keys = model["keys"]
 
         # load initial file
