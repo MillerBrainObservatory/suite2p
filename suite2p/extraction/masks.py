@@ -92,17 +92,28 @@ def create_cell_pix(stats, Ly, Lx, lam_percentile = 50.0):
     """
     cell_pix = np.zeros((Ly, Lx))
     lammap = np.zeros((Ly, Lx))
-    radii = np.zeros(len(stats))
+    radii = []
     for ni, stat in enumerate(stats):
-        radii[ni] = stat["radius"]
+        r = stat.get("radius", 0)
+        if r and r > 0:
+            radii.append(r)
         ypix = stat["ypix"]
         xpix = stat["xpix"]
         lam = stat["lam"]
         lammap[ypix, xpix] = np.maximum(lammap[ypix, xpix], lam)
-    radius = np.median(radii)
-    if lam_percentile > 0.0:
+
+    if len(radii) == 0:
+        # estimate radius from mean pixel count
+        npixs = [len(s["ypix"]) for s in stats]
+        mean_npix = np.mean(npixs) if npixs else 25 * np.pi
+        radius = max((mean_npix / np.pi) ** 0.5, 5.0)
+    else:
+        radius = np.median(radii)
+
+    if lam_percentile > 0.0 and radius > 0:
+        fsize = max(1, int(radius * 5))
         filt = percentile_filter(lammap, percentile=lam_percentile,
-                                 size=int(radius * 5))
+                                 footprint=np.ones((fsize, fsize)))
         cell_pix = ~np.logical_or(lammap < filt, lammap == 0)
     else:
         cell_pix = lammap > 0.0
