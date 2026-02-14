@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "suite2p_mbo"
-version = "2.0.1"
+version = "3.0.0"
 description = "Pipeline for calcium imaging"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -24,13 +24,17 @@ dependencies = [
   "matplotlib",
   "scipy>=1.9.0",
   "scikit-learn",
-  "cellpose",
+  "cellpose>=4.0.1",
   "scanimage-tiff-reader>=1.4.1",
+  "tqdm",
   "qtpy",
+  "superqt",
   "pyqt6",
   "pyqt6.sip",
   "pyqtgraph",
   "paramiko",
+  "nd2",
+  "sbxreader",
   "h5py",
   "opencv-python-headless",
   "xmltodict",
@@ -38,13 +42,12 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/MouseLand/suite2p"
+Homepage = "https://github.com/MillerBrainObservatory/suite2p"
 
 [project.scripts]
 suite2p        = "suite2p.__main__:main"
-reg_metrics    = "benchmarks.registration_metrics:main"
 tiff2scanimage = "scripts.make_tiff_scanimage_compatible:main"
 
 [tool.setuptools.packages.find]
 where   = ["."]
-include = ["suite2p*", "benchmarks*", "helpers*", "jupyter*", "scripts*"]
+include = ["suite2p*", "notebooks*", "paper*", "helpers*", "scripts*"]

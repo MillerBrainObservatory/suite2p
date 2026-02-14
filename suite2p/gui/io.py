@@ -2,7 +2,6 @@
 Copyright © 2023 Howard Hughes Medical Institute, Authored by Carsen Stringer and Marius Pachitariu.
 """
 import os, time
-import pathlib
 import numpy as np
 import scipy.io
 from scipy.ndimage import gaussian_filter1d
@@ -10,8 +9,8 @@ from qtpy import QtGui
 from qtpy.QtWidgets import QFileDialog, QMessageBox
 
 from . import utils, masks, views, graphics, traces, classgui
-from .utils import load_npy_crossplatform
 from .. import io
+from ..io.save import truncate_field_names
 
 
 def export_fig(parent):
@@ -231,6 +230,9 @@ def load_folder(parent):
 
     # create a combined folder to hold iscell and redcell
     output = io.combined(save_folder, save=False)
+    output = list(output)
+    output[1] = {**output[1], **output[2]}  # combine db and settings
+    del output[2]
     parent.basename = os.path.join(parent.fname, "combined")
     load_to_GUI(parent, parent.basename, output)
     parent.loaded = True
@@ -239,52 +241,67 @@ def load_folder(parent):
 
 def load_files(name):
     """ give stat.npy path and load all needed files for suite2p """
-    print(f"Loading {name} (suite2p.gui.io.load_files)")
     try:
-        stat = load_npy_crossplatform(name)
+        stat = np.load(name, allow_pickle=True)
         ypix = stat[0]["ypix"]
-    except (ValueError, KeyError, OSError, RuntimeError, TypeError, NameError, NotImplementedError) as e:
-        print(f"ERROR: this is not a stat.npy file :( "
-              f"(needs stat[n]['ypix']!) - {e}")
+    except (ValueError, KeyError, OSError, RuntimeError, TypeError, NameError):
+        print("ERROR: this is not a stat.npy file :( "
+              "(needs stat[n]['ypix']!)")
         stat = None
     goodfolder = False
     if stat is not None:
         basename, fname = os.path.split(name)
         goodfolder = True
         try:
-            Fcell = load_npy_crossplatform(os.path.join(basename, "F.npy"))
-            Fneu = load_npy_crossplatform(os.path.join(basename, "Fneu.npy"))
-        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
+            Fcell = np.load(basename + "/F.npy")
+            Fneu = np.load(basename + "/Fneu.npy")
+        except (ValueError, OSError, RuntimeError, TypeError, NameError):
             print("ERROR: there are no fluorescence traces in this folder "
                   "(F.npy/Fneu.npy)")
             goodfolder = False
         try:
-            Spks = load_npy_crossplatform(os.path.join(basename, "spks.npy"))
-        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
+            Spks = np.load(basename + "/spks.npy")
+        except (ValueError, OSError, RuntimeError, TypeError, NameError):
             print("there are no spike deconvolved traces in this folder "
                   "(spks.npy)")
             goodfolder = False
+        noops = True
         try:
-            ops = load_npy_crossplatform(os.path.join(basename, "ops.npy")).item()
-        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
-            print("ERROR: there is no ops file in this folder (ops.npy)")
-            goodfolder = False
+            ops = np.load(os.path.join(basename, "ops.npy"), allow_pickle=True).item()
+            noops = False
+        except:
+            noops = True
+        if noops:
+            try:
+                settings = np.load(basename + "/settings.npy", allow_pickle=True).item()
+                db = np.load(basename + "/db.npy", allow_pickle=True).item()
+                try:
+                    reg_outputs = np.load(basename + "/reg_outputs.npy", allow_pickle=True).item()
+                    detect_outputs = np.load(basename + "/detect_outputs.npy", allow_pickle=True).item()
+                    ops = {**db, **settings, **reg_outputs, **detect_outputs}
+                except:
+                    ops = {**db, **settings}
+                    print("no reg_outputs.npy or detect_outputs.npy found")
+            except (ValueError, OSError, RuntimeError, TypeError, NameError):
+                if noops:
+                    print("ERROR: there is no settings or db file in this folder (settings.npy / db.npy)")
+                    goodfolder = False
         try:
-            iscell = load_npy_crossplatform(os.path.join(basename, "iscell.npy"))
+            iscell = np.load(basename + "/iscell.npy")
             probcell = iscell[:, 1]
             iscell = iscell[:, 0].astype("bool")
-        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
+        except (ValueError, OSError, RuntimeError, TypeError, NameError):
             print("no manual labels found (iscell.npy)")
             if goodfolder:
                 NN = Fcell.shape[0]
                 iscell = np.ones((NN,), "bool")
                 probcell = np.ones((NN,), np.float32)
         try:
-            redcell = load_npy_crossplatform(os.path.join(basename, "redcell.npy"))
+            redcell = np.load(basename + "/redcell.npy")
             probredcell = redcell[:, 1].copy()
             redcell = redcell[:, 0].astype("bool")
             hasred = True
-        except (ValueError, OSError, RuntimeError, TypeError, NameError, NotImplementedError):
+        except (ValueError, OSError, RuntimeError, TypeError, NameError):
             print("no channel 2 labels found (redcell.npy)")
             hasred = False
             if goodfolder:
@@ -323,15 +340,31 @@ def load_to_GUI(parent, basename, procs):
     parent.Fcell = Fcell
     parent.Fneu = Fneu
     parent.Spks = Spks
-    parent.iscell = iscell.astype("bool")
-    parent.probcell = probcell
-    parent.redcell = redcell.astype("bool")
-    parent.probredcell = probredcell
+    # Handle both 1D and 2D iscell formats
+    if iscell.ndim == 2:
+        parent.iscell = iscell[:, 0].astype("bool")
+        parent.probcell = iscell[:, 1]
+    else:
+        parent.iscell = iscell.astype("bool")
+        parent.probcell = probcell
+    # Handle both 1D and 2D redcell formats
+    if redcell.ndim == 2:
+        parent.redcell = redcell[:, 0].astype("bool")
+        parent.probredcell = redcell[:, 1]
+    else:
+        parent.redcell = redcell.astype("bool")
+        parent.probredcell = probredcell
     parent.hasred = hasred
     parent.notmerged = np.ones_like(parent.iscell).astype("bool")
     for n in range(len(parent.stat)):
         if parent.hasred:
             parent.stat[n]["chan2_prob"] = parent.probredcell[n]
+        if "snr" not in parent.stat[0]:
+            dF = Fcell.copy() - 0.7 * Fneu
+            snr = 1 - 0.5 * np.diff(dF, axis=1).var(axis=1) / dF.var(axis=1)        
+            del dF
+            for n in range(len(parent.stat)):
+                parent.stat[n]["snr"] = snr[n]
         parent.stat[n]["inmerge"] = 0
     parent.stat = np.array(parent.stat)
     make_masks_and_enable_buttons(parent)
@@ -423,59 +456,31 @@ def save_iscell(parent):
     parent.lcell1.setText("%d" % (parent.iscell.size - parent.iscell.sum()))
 
 
-def truncate_field_names(data, max_length=31):
-    """Recursively truncate dictionary keys to max_length characters for MATLAB compatibility."""
-    # Handle None values - convert to empty array for MATLAB compatibility
-    if data is None:
-        return np.array([])
-    # Handle pathlib Path objects - convert to strings for MATLAB compatibility
-    elif isinstance(data, (pathlib.WindowsPath, pathlib.PosixPath, pathlib.Path)):
-        return os.fspath(data.absolute())
-    elif isinstance(data, dict):
-        return {k[:max_length]: truncate_field_names(v, max_length) for k, v in data.items()}
-    elif isinstance(data, (list, tuple)):
-        return type(data)(truncate_field_names(item, max_length) for item in data)
-    elif isinstance(data, np.ndarray):
-        # Handle structured arrays (with named fields)
-        if data.dtype.names:
-            # Create new dtype with truncated field names
-            new_dtype = [(name[:max_length], data.dtype.fields[name][0]) for name in data.dtype.names]
-            new_arr = np.empty(data.shape, dtype=new_dtype)
-            for old_name, (new_name, _) in zip(data.dtype.names, new_dtype):
-                new_arr[new_name] = data[old_name]
-            return new_arr
-        # Handle object arrays (like stat which is array of dicts)
-        elif data.dtype == object:
-            return np.array([truncate_field_names(item, max_length) for item in data], dtype=object)
-    return data
-
-
 def save_mat(parent):
     print("saving to mat")
     matpath = os.path.join(parent.basename, "Fall.mat")
     if "date_proc" in parent.ops:
         parent.ops["date_proc"] = []
-
-    # Truncate field names to comply with MATLAB's 31-character limit
-    data_to_save = {
-        "stat": truncate_field_names(parent.stat),
-        "ops": truncate_field_names(parent.ops),
+    mdict = {
+        "stat": parent.stat,
+        "settings": parent.ops,
         "F": parent.Fcell,
         "Fneu": parent.Fneu,
         "spks": parent.Spks,
         "iscell": np.concatenate(
             (parent.iscell[:, np.newaxis], parent.probcell[:, np.newaxis]),
             axis=1),
-        "redcell": np.concatenate((np.expand_dims(parent.redcell, axis=1),
-                            np.expand_dims(parent.probredcell, axis=1)), axis=1)
+        "redcell": np.concatenate(
+            (np.expand_dims(parent.redcell, axis=1),
+             np.expand_dims(parent.probredcell, axis=1)), axis=1),
     }
-
-    scipy.io.savemat(matpath, data_to_save, oned_as='column')
+    mdict = {k: truncate_field_names(v) for k, v in mdict.items()}
+    scipy.io.savemat(matpath, mdict, oned_as="column")
 
 
 def save_merge(parent):
     print("saving to NPY")
-    np.save(os.path.join(parent.basename, "ops.npy"), parent.ops)
+    np.save(os.path.join(parent.basename, "settings.npy"), parent.ops)
     np.save(os.path.join(parent.basename, "stat.npy"), parent.stat)
     np.save(os.path.join(parent.basename, "F.npy"), parent.Fcell)
     np.save(os.path.join(parent.basename, "Fneu.npy"), parent.Fneu)
