@@ -8,12 +8,12 @@ from platform import python_version
 import torch
 
 try:
-    version = version("suite2p")
+    version = version("suite2p_mbo")
 except PackageNotFoundError:
     version = "unknown"
 
 version_str = f"""
-cellpose version: \t{version} 
-platform:       \t{sys.platform} 
-python version: \t{python_version()} 
+suite2p version: \t{version}
+platform:       \t{sys.platform}
+python version: \t{python_version()}
 torch version:  \t{torch.__version__}"""
