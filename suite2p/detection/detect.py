@@ -134,9 +134,14 @@ def detection_wrapper(f_reg, mov=None, yrange=None, xrange=None, ops=default_ops
     ops["xrange"] = xrange
 
     if mov is None:
-        bin_size = int(
-            max(1, n_frames // ops["nbinned"], np.round(ops["tau"] * ops["fs"])))
-        print("Binning movie in chunks of length %2.2d" % bin_size)
+        # Allow skipping binning with nbinned=0 or nbinned >= nframes
+        if ops.get("nbinned", 1000) == 0 or ops.get("nbinned", 1000) >= n_frames:
+            bin_size = 1
+            print("Skipping temporal binning (nbinned=0 or nbinned >= nframes)")
+        else:
+            bin_size = int(
+                max(1, n_frames // ops["nbinned"], np.round(ops["tau"] * ops["fs"])))
+            print("Binning movie in chunks of length %2.2d" % bin_size)
         mov = bin_movie(f_reg, bin_size, yrange=yrange, xrange=xrange,
                         badframes=ops.get("badframes", None))
     else:

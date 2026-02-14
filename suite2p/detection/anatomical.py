@@ -223,13 +223,17 @@ def select_rois(ops: Dict[str, Any], mov: np.ndarray, diameter=None):
     stats = masks_to_stats(masks, weights)
     print("Detected %d ROIs, %0.2f sec" % (len(stats), time.time() - t0))
 
+    # Compute standard deviation image for Vcorr (more informative than reusing max_proj/img)
+    # This shows pixel-wise activity variance, distinct from max_proj
+    std_img = utils.standard_deviation_over_time(mov, batch_size=min(mov.shape[0], 50))
+
     new_ops = {
         "diameter": median_diam,
         "max_proj": max_proj,
         "Vmax": 0,
         "ihop": 0,
         "Vsplit": 0,
-        "Vcorr": img,
+        "Vcorr": std_img,  # Use std image instead of copying img/max_proj
         "Vmap": 0,
         "spatscale_pix": 0
     }

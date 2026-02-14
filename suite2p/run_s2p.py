@@ -188,8 +188,16 @@ def pipeline(f_reg, f_raw=None, f_reg_chan2=None, f_raw_chan2=None,
             ######## ROI CLASSIFICATION ##############
             t11 = time.time()
             print("----------- CLASSIFICATION")
-            if len(stat):
+            if ops.get("skip_classification", False):
+                # Mark all ROIs as cells with probability 1.0
+                print("WARNING: skipping classification (ops['skip_classification']=True)")
+                iscell = np.ones((len(stat), 2), dtype=np.float32)
+            elif len(stat):
                 iscell = classification.classify(stat=stat, classfile=classfile)
+                # If accept_all_cells, keep probabilities but mark all as accepted
+                if ops.get("accept_all_cells", False):
+                    print("NOTE: accept_all_cells=True, marking all ROIs as cells")
+                    iscell[:, 0] = 1.0
             else:
                 iscell = np.zeros((0, 2))
             plane_times["classification"] = time.time() - t11

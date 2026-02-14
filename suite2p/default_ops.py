@@ -107,6 +107,8 @@ def default_ops():
         "use_builtin_classifier": False,  # whether or not to use built-in classifier for cell detection (overrides
         # classifier specified in classifier_path if set to True)
         "classifier_path": "",  # path to classifier
+        "skip_classification": False,  # skip ROI classification entirely (all ROIs marked as cells with prob=1)
+        "accept_all_cells": False,  # run classification but accept all ROIs (keeps actual probabilities)
         # channel 2 detection settings (stat[n]["chan2"], stat[n]["not_chan2"])
         "chan2_thres": 0.65,  # minimum for detection of brightness on channel 2
         # deconvolution settings

@@ -10,7 +10,12 @@ from qtpy import QtGui, QtCore
 from qtpy.QtWidgets import QStyle
 from qtpy.QtWidgets import QWidget, QSlider, QMainWindow, QGridLayout, QStyleOptionSlider, QApplication, QLabel, QLineEdit, QPushButton, QComboBox, QCheckBox
 from matplotlib import cm
-from rastermap.rastermap import Rastermap
+try:
+    from rastermap.rastermap import Rastermap
+    HAS_RASTERMAP = True
+except ImportError:
+    Rastermap = None
+    HAS_RASTERMAP = False
 from scipy.ndimage import gaussian_filter1d
 from scipy.stats import zscore
 
@@ -678,6 +683,9 @@ class VisWindow(QMainWindow):
         self.mapOn.setEnabled(False)
         self.tic = time.time()
         try:
+            if not HAS_RASTERMAP:
+                print("Rastermap not installed. Install with: pip install rastermap")
+                return
             self.model = Rastermap()
             self.model.fit(self.sp)
             #proc  = {"embedding": model.embedding, "uv": [model.u, model.v],
@@ -737,6 +745,9 @@ class VisWindow(QMainWindow):
                     "end_time": -1
                 }
                 if not hasattr(self, "isort2"):
+                    if not HAS_RASTERMAP:
+                        print("Rastermap not installed. Install with: pip install rastermap")
+                        return
                     self.model = Rastermap()
                     #unorm = (self.u**2).sum(axis=0)**0.5
                     self.model.fit(self.sp.T, Usv=self.Vsv, Vsv=self.Usv)
