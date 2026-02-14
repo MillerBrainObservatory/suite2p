@@ -7,8 +7,22 @@ import numpy as np
 from datetime import datetime
 import scipy
 import pathlib
-import logging 
+import logging
 logger = logging.getLogger(__name__)
+
+
+def truncate_field_names(obj, max_len=31):
+    """recursively truncate dict keys to max_len chars for matlab compatibility."""
+    if isinstance(obj, dict):
+        return {k[:max_len]: truncate_field_names(v, max_len) for k, v in obj.items()}
+    elif isinstance(obj, np.ndarray) and obj.dtype.names is not None:
+        # structured numpy array
+        return {n[:max_len]: truncate_field_names(obj[n], max_len) for n in obj.dtype.names}
+    elif isinstance(obj, (pathlib.WindowsPath, pathlib.PosixPath)):
+        return os.fspath(obj.absolute())
+    elif obj is None:
+        return np.array([])
+    return obj
 
 
 def save_mat(ops, stat, F, Fneu, spks, iscell, redcell,
@@ -74,30 +88,24 @@ def save_mat(ops, stat, F, Fneu, spks, iscell, redcell,
         logger.warning("iscell is None, replacing with empty array")
         iscell = np.array([])
 
-    if F_chan2 is None:
-        scipy.io.savemat(
-            file_name=os.path.join(ops["save_path"], "Fall.mat"), mdict={
-                "stat": stat,
-                "ops": ops_matlab,
-                "F": F,
-                "Fneu": Fneu,
-                "spks": spks,
-                "iscell": iscell,
-                "redcell": redcell
-            })
-    else:
-        scipy.io.savemat(
-            file_name=os.path.join(ops["save_path"], "Fall.mat"), mdict={
-                "stat": stat,
-                "ops": ops_matlab,
-                "F": F,
-                "Fneu": Fneu,
-                "spks": spks,
-                "iscell": iscell,
-                "redcell": redcell,
-                "F_chan2": F_chan2,
-                "Fneu_chan2": Fneu_chan2
-            })
+    mdict = {
+        "stat": stat,
+        "ops": ops_matlab,
+        "F": F,
+        "Fneu": Fneu,
+        "spks": spks,
+        "iscell": iscell,
+        "redcell": redcell,
+    }
+    if F_chan2 is not None:
+        mdict["F_chan2"] = F_chan2
+        mdict["Fneu_chan2"] = Fneu_chan2
+    mdict = {k: truncate_field_names(v) for k, v in mdict.items()}
+    scipy.io.savemat(
+        file_name=os.path.join(ops["save_path"], "Fall.mat"),
+        mdict=mdict,
+        oned_as="column",
+    )
 
 
 def compute_dydx(db1):
