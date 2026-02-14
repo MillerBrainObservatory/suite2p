@@ -769,7 +769,23 @@ SETTINGS = {
             "max": 1.,
             "default": 0.,
             "description": "Remove ROIs with classifier probability below preclassify before extraction to minimize overlaps",
-        }
+        },
+        "skip_classification": {
+            "gui_name": "Skip classification",
+            "type": bool,
+            "min": None,
+            "max": None,
+            "default": False,
+            "description": "Skip ROI classification entirely (all ROIs marked as cells with prob=1).",
+        },
+        "accept_all_cells": {
+            "gui_name": "Accept all cells",
+            "type": bool,
+            "min": None,
+            "max": None,
+            "default": False,
+            "description": "Run classification but accept all ROIs as cells (keeps actual probabilities).",
+        },
     },
     "extraction": {
         "snr_threshold": {

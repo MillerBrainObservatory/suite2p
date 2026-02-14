@@ -234,8 +234,14 @@ def pipeline(save_path, f_reg, f_raw=None, f_reg_chan2=None, f_raw_chan2=None,
 
     logger.info("----------- ROI CLASSIFICATION")
     t11 = time.time()
-    if len(stat):
+    if settings.get("classification", {}).get("skip_classification", False):
+        logger.info("skipping classification (skip_classification=True)")
+        iscell = np.ones((len(stat), 2), dtype=np.float32)
+    elif len(stat):
         iscell = classification.classify(stat=stat, classfile=classfile)
+        if settings.get("classification", {}).get("accept_all_cells", False):
+            logger.info("accept_all_cells=True, marking all ROIs as cells")
+            iscell[:, 0] = 1.0
     else:
         iscell = np.zeros((0, 2))
     np.save(os.path.join(save_path, "iscell.npy"), iscell)
