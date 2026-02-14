@@ -71,6 +71,11 @@ def fitMVGaus(y, x, lam0, dy, dx, thres=2.5, npts: int = 100):
     lam = lam0.copy()
     ix = lam > 0  #lam.max()/5
     y, x, lam = y[ix], x[ix], lam[ix]
+
+    if len(y) == 0:
+        return (np.array([0., 0.]), np.zeros((2, 2)),
+                np.array([0., 0.]), np.zeros((npts, 2)))
+
     lam /= lam.sum()
 
     # mean of gaussian
