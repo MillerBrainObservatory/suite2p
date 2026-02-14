@@ -50,6 +50,8 @@ def bin_movie(f_reg, bin_size, yrange=None, xrange=None, badframes=None, nbins=5
     n_frames = f_reg.shape[0]
     good_frames = ~badframes if badframes is not None else np.ones(n_frames, dtype=bool)
     batch_size = min(good_frames.sum(), 500)
+    if batch_size == 0:
+        raise ValueError("all frames are marked as bad. cannot proceed with detection.")
     Lyc = yrange[1] - yrange[0]
     Lxc = xrange[1] - xrange[0]
 
